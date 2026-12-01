@@ -585,7 +585,11 @@ if st.session_state.pagina_actual == "registro":
             columns="Fecha_Str",
             aggfunc="sum",
             fill_value=0,
-        ).reset_index()
+        )
+
+        # Calcular suma total por fila y ponerla como primera columna de valores
+        pivote.insert(0, "Total", pivote.sum(axis=1))
+        pivote = pivote.reset_index()
 
         st.dataframe(pivote, use_container_width=True, hide_index=True)
 
