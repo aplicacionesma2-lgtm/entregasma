@@ -142,7 +142,6 @@ def crear_grafico_pareto(df_input: pd.DataFrame):
     if df_input is None or df_input.empty:
         return None
 
-    # 1. Agrupar volumen por producto y ordenar de mayor a menor
     df_pareto = (
         df_input.groupby("Descripción del artículo")["Cantidad"]
         .sum()
@@ -154,13 +153,9 @@ def crear_grafico_pareto(df_input: pd.DataFrame):
     if total_vol == 0:
         return None
 
-    # 2. Calcular porcentaje acumulado
     df_pareto["% Acumulado"] = (df_pareto["Cantidad"].cumsum() / total_vol) * 100
-
-    # Tomar los Top 20 SKUs
     df_plot = df_pareto.head(20).copy()
 
-    # 3. Gráfico 1: Barras de Volumen
     fig_barras = px.bar(
         df_plot,
         x="Descripción del artículo",
@@ -178,7 +173,6 @@ def crear_grafico_pareto(df_input: pd.DataFrame):
         height=350,
     )
 
-    # 4. Gráfico 2: Curva de Porcentaje Acumulado (Pareto)
     fig_linea = px.line(
         df_plot,
         x="Descripción del artículo",
@@ -206,6 +200,7 @@ def crear_grafico_pareto(df_input: pd.DataFrame):
     )
 
     return fig_barras, fig_linea
+
 
 # --------------------------------------------------------------------------
 # Función PDF con pivote por Fecha (Landscape)
@@ -308,7 +303,7 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
     ancho_disponible = 26.3 * cm
     ancho_codigo = 2.8 * cm
     ancho_desc = 7.5 * cm
-    
+
     if num_fechas > 0:
         ancho_fecha = min(2.5 * cm, (ancho_disponible - ancho_codigo - ancho_desc) / num_fechas)
     else:
@@ -451,7 +446,7 @@ st.divider()
 # VISTA 1: REGISTRO DE ENTREGAS Y TABLAS
 # ==========================================================================
 if st.session_state.pagina_actual == "registro":
-    
+
     st.markdown(
         '<div class="app-subtitle">Filtra por fecha, almacén, negocio, orden de fabricación o artículo para visualizar registros.</div>',
         unsafe_allow_html=True,
@@ -497,7 +492,11 @@ if st.session_state.pagina_actual == "registro":
     df_almacen = df_de_almacen if not almacenes_sel else df_de_almacen[df_de_almacen["Código de almacén"].isin(almacenes_sel)]
 
     with col_neg_reg:
-        opciones_negocio_reg = ["TODOS"] + sorted([x for x in df_almacen["Negocio"].dropna().unique() if str(x) != "nan"]) if "Negocio" in df_almacen.columns else ["TODOS", "B2B", "B2C"]
+        opciones_negocio_reg = (
+            ["TODOS"] + sorted([x for x in df_almacen["Negocio"].dropna().unique() if str(x) != "nan"])
+            if "Negocio" in df_almacen.columns
+            else ["TODOS", "B2B", "B2C", "CAMPAÑA", "SALADO"]
+        )
         negocio_sel_reg = st.selectbox("Negocio", options=opciones_negocio_reg, key="reg_negocio")
 
     df_negocio_reg = df_almacen if negocio_sel_reg == "TODOS" else df_almacen[df_almacen["Negocio"] == negocio_sel_reg]
@@ -660,7 +659,11 @@ elif st.session_state.pagina_actual == "kpis":
         df_kpi = df_kpi[df_kpi["Código de almacén"].isin(a_alm_kpi)]
 
     with ck_neg:
-        opciones_negocio_kpi = ["TODOS"] + sorted([x for x in df_kpi["Negocio"].dropna().unique() if str(x) != "nan"]) if "Negocio" in df_kpi.columns else ["TODOS", "B2B", "B2C"]
+        opciones_negocio_kpi = (
+            ["TODOS"] + sorted([x for x in df_kpi["Negocio"].dropna().unique() if str(x) != "nan"])
+            if "Negocio" in df_kpi.columns
+            else ["TODOS", "B2B", "B2C", "CAMPAÑA", "SALADO"]
+        )
         negocio_kpi = st.selectbox("Negocio", options=opciones_negocio_kpi, key="kpi_negocio")
 
     if negocio_kpi != "TODOS" and "Negocio" in df_kpi.columns:
@@ -702,14 +705,16 @@ elif st.session_state.pagina_actual == "kpis":
         docs_completos = (docs_pendientes == 0).sum()
         pct_fill_rate = (docs_completos / total_docs * 100) if total_docs > 0 else 0
 
-        # Mix B2B / B2C
+        # Mix por Negocio
         if "Negocio" in df_kpi.columns and total_unidades > 0:
             vol_b2b = df_kpi[df_kpi["Negocio"] == "B2B"]["Cantidad"].sum()
             vol_b2c = df_kpi[df_kpi["Negocio"] == "B2C"]["Cantidad"].sum()
+            vol_salado = df_kpi[df_kpi["Negocio"] == "SALADO"]["Cantidad"].sum()
             pct_b2b = (vol_b2b / total_unidades) * 100
             pct_b2c = (vol_b2c / total_unidades) * 100
+            pct_salado = (vol_salado / total_unidades) * 100
         else:
-            pct_b2b, pct_b2c = 0, 0
+            pct_b2b, pct_b2c, pct_salado = 0, 0, 0
 
         # Concentración Top 20% SKUs
         if total_sku > 0 and total_unidades > 0:
@@ -822,9 +827,9 @@ elif st.session_state.pagina_actual == "kpis":
             st.markdown(
                 f"""
                 <div class="kpi-card">
-                    <div class="kpi-title">Concentración Top 20% SKUs</div>
-                    <div class="kpi-value-big">{pct_pareto:.1f}%</div>
-                    <div class="kpi-sub" style="color: #D97706;">🔥 Del Volumen en Productos Clave</div>
+                    <div class="kpi-title">Participación SALADO</div>
+                    <div class="kpi-value-big">{pct_salado:.1f}%</div>
+                    <div class="kpi-sub" style="color: #059669;">🥖 Del Volumen Total</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -833,7 +838,7 @@ elif st.session_state.pagina_actual == "kpis":
         st.markdown("---")
 
         # -------------------------------------------------------------------------
-        # SECCIÓN DE GRÁFICOS (VOLUMEN, TENDENCIA, MIX B2B/B2C)
+        # SECCIÓN DE GRÁFICOS (VOLUMEN, TENDENCIA, MIX NEGOCIO)
         # -------------------------------------------------------------------------
         col_chart1, col_chart2, col_chart3 = st.columns([1.5, 1.5, 1])
 
@@ -874,7 +879,7 @@ elif st.session_state.pagina_actual == "kpis":
             )
 
         with col_chart3:
-            st.markdown("### 🍩 Mix B2B vs B2C")
+            st.markdown("### 🍩 Mix por Negocio")
             if "Negocio" in df_kpi.columns and total_unidades > 0:
                 df_pie = df_kpi.groupby("Negocio")["Cantidad"].sum().reset_index()
                 fig_pie = px.pie(
@@ -883,13 +888,18 @@ elif st.session_state.pagina_actual == "kpis":
                     names="Negocio",
                     hole=0.45,
                     color="Negocio",
-                    color_discrete_map={"B2B": "#2563EB", "B2C": "#8B5CF6", "CAMPAÑA": "#D97706"}
+                    color_discrete_map={
+                        "B2B": "#2563EB",
+                        "B2C": "#8B5CF6",
+                        "CAMPAÑA": "#D97706",
+                        "SALADO": "#059669",
+                    },
                 )
                 fig_pie.update_traces(textinfo="percent+label", textposition="inside")
                 fig_pie.update_layout(
                     showlegend=False,
                     margin=dict(t=10, b=10, l=10, r=10),
-                    height=280
+                    height=280,
                 )
                 st.plotly_chart(fig_pie, use_container_width=True)
             else:
@@ -911,7 +921,7 @@ elif st.session_state.pagina_actual == "kpis":
 
         # DETALLE DE PRODUCTOS ENTREGADOS
         st.markdown("### 📋 Detalle Completo de Productos Entregados (Mayor a Menor)")
-        
+
         detalle_productos = (
             df_kpi.groupby(["Número de artículo", "Descripción del artículo"])
             .agg(
