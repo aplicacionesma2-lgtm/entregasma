@@ -837,7 +837,7 @@ elif st.session_state.pagina_actual == "kpis":
         # -------------------------------------------------------------------------
         col_chart1, col_chart2, col_chart3 = st.columns([1.5, 1.5, 1])
 
-       with col_chart1:
+        with col_chart1:
             st.markdown("### 🏆 Top 10 Productos por Volumen")
             top_productos = (
                 df_kpi.groupby("Descripción del artículo")["Cantidad"]
@@ -883,7 +883,7 @@ elif st.session_state.pagina_actual == "kpis":
                     names="Negocio",
                     hole=0.45,
                     color="Negocio",
-                    color_discrete_map={"B2B": "#2563EB", "B2C": "#8B5CF6"}
+                    color_discrete_map={"B2B": "#2563EB", "B2C": "#8B5CF6", "CAMPAÑA": "#D97706"}
                 )
                 fig_pie.update_traces(textinfo="percent+label", textposition="inside")
                 fig_pie.update_layout(
