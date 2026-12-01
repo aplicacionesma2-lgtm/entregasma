@@ -837,7 +837,7 @@ elif st.session_state.pagina_actual == "kpis":
         # -------------------------------------------------------------------------
         col_chart1, col_chart2, col_chart3 = st.columns([1.5, 1.5, 1])
 
-        with col_chart1:
+       with col_chart1:
             st.markdown("### 🏆 Top 10 Productos por Volumen")
             top_productos = (
                 df_kpi.groupby("Descripción del artículo")["Cantidad"]
@@ -846,12 +846,18 @@ elif st.session_state.pagina_actual == "kpis":
                 .sort_values("Cantidad", ascending=False)
                 .head(10)
             )
-            st.bar_chart(
+            fig_top10 = px.bar(
                 top_productos,
                 x="Descripción del artículo",
                 y="Cantidad",
-                color="#1B2B85",
+                color_discrete_sequence=["#1B2B85"],
             )
+            fig_top10.update_layout(
+                xaxis=dict(categoryorder="total descending", tickangle=-45),
+                margin=dict(l=10, r=10, t=10, b=80),
+                height=320,
+            )
+            st.plotly_chart(fig_top10, use_container_width=True)
 
         with col_chart2:
             st.markdown("### 📅 Comportamiento Diario")
