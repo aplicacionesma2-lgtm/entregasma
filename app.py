@@ -508,7 +508,7 @@ total_docs_base = df["Número de documento"].nunique()
 
 if st.session_state.pagina_actual == "registro":
     titulo_banner = "Entrega de productos terminados"
-    kicker_banner = "LOGÍSTICA · DESPACHO Y ALMACENES"
+    kicker_banner = "DESPACHO Y ALMACENES"
     vista_chip = "Vista: Registro"
 else:
     titulo_banner = "Indicadores operativos y KPIs"
