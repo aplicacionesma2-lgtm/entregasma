@@ -38,6 +38,19 @@ if "pagina_actual" not in st.session_state:
 st.markdown(
     """
     <style>
+    /* Ocultar encabezado superior nativo de Streamlit */
+    header[data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    #MainMenu {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    .block-container {
+        padding-top: 2rem !important;
+        padding-bottom: 2.5rem !important;
+    }
+    
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
 
     html, body, [class*="css"] {
