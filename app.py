@@ -50,12 +50,13 @@ st.markdown(
         padding-bottom: 2.5rem;
     }
 
-    /* Banner superior */
+    /* Banner superior con las 4 esquinas redondeadas */
     .hero-banner {
-        background: linear-gradient(95deg, #251B8C 0%, #3725A8 55%, #4A2BC2 100%);
-        border-radius: 16px;
-        padding: 24px 28px;
-        color: #FFFFFF;
+        background: linear-gradient(95deg, #251B8C 0%, #3725A8 55%, #4A2BC2 100%) !important;
+        border-radius: 18px !important;
+        overflow: hidden !important;
+        padding: 24px 28px !important;
+        color: #FFFFFF !important;
         display: flex;
         justify-content: space-between;
         align-items: center;
