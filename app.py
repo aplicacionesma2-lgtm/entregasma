@@ -29,102 +29,166 @@ st.set_page_config(
     layout="wide",
 )
 
-# Inicializar página actual en el estado de la sesión
 if "pagina_actual" not in st.session_state:
     st.session_state.pagina_actual = "registro"
 
 # --------------------------------------------------------------------------
-# Estilos CSS
+# Estilos CSS (Estilo Ejecutivo tipo Banner + Tarjetas con Borde Lateral)
 # --------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
 
-    html, body, [class*="css"]  {
+    html, body, [class*="css"] {
         font-family: 'IBM Plex Sans', sans-serif;
+        background-color: #F8FAFC;
     }
 
-    .app-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 0.5rem;
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
     }
-    .app-header h1 {
-        font-size: 1.65rem;
+
+    /* Banner superior */
+    .hero-banner {
+        background: linear-gradient(95deg, #251B8C 0%, #3725A8 55%, #4A2BC2 100%);
+        border-radius: 16px;
+        padding: 24px 28px;
+        color: #FFFFFF;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 10px 25px -5px rgba(37, 27, 140, 0.25);
+        margin-bottom: 1.25rem;
+    }
+    .hero-kicker {
+        font-size: 0.72rem;
         font-weight: 700;
-        color: #1B2B85;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: #C7D2FE;
+        margin-bottom: 4px;
+    }
+    .hero-title {
+        font-size: 1.95rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #FFFFFF;
         margin: 0;
     }
-    .app-subtitle {
-        color: #5A6B7A;
-        font-size: 0.95rem;
-        margin-bottom: 1.4rem;
-    }
-
-    .metric-row {
+    .hero-chips {
         display: flex;
-        gap: 14px;
+        align-items: center;
         flex-wrap: wrap;
-        margin-bottom: 1.6rem;
+        gap: 8px;
     }
-    .metric-card {
-        flex: 1 1 190px;
-        border-radius: 10px;
-        padding: 18px 20px;
+    .hero-chip {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.24);
         color: #FFFFFF;
-        box-shadow: 0 2px 10px rgba(20, 30, 40, 0.12);
-    }
-    .metric-card .metric-value {
-        font-family: 'IBM Plex Mono', monospace;
-        font-size: 1.9rem;
+        font-size: 0.78rem;
         font-weight: 600;
-        line-height: 1.1;
+        padding: 6px 12px;
+        border-radius: 999px;
+        backdrop-filter: blur(6px);
     }
-    .metric-card .metric-label {
-        font-size: 0.83rem;
-        opacity: 0.92;
-        margin-top: 4px;
-    }
-    .metric-docs   { background: #2C5F7C; }
-    .metric-items  { background: #B8790C; }
-    .metric-qty    { background: #1F7A5C; }
-    .metric-pend   { background: #B84A3E; }
 
-    /* Tarjetas KPI Especiales */
-    .kpi-card {
+    /* Tarjetas con acento lateral izquierdo */
+    .exec-card {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-radius: 12px;
-        padding: 20px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        text-align: center;
+        border-left-width: 5px;
+        border-left-style: solid;
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        height: 100%;
     }
-    .kpi-title {
-        font-size: 0.82rem;
-        color: #64748B;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+    .accent-indigo { border-left-color: #3730A3; }
+    .accent-amber  { border-left-color: #D97706; }
+    .accent-blue   { border-left-color: #2563EB; }
+    .accent-violet { border-left-color: #7C3AED; }
+    .accent-green  { border-left-color: #059669; }
+    .accent-red    { border-left-color: #DC2626; }
+    .accent-cyan   { border-left-color: #0891B2; }
+
+    .exec-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
     }
-    .kpi-value-big {
-        font-size: 2.1rem;
+    .exec-value {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: #0F172A;
+        line-height: 1.1;
+    }
+    .exec-label {
+        font-size: 0.86rem;
         font-weight: 700;
         color: #1E293B;
-        margin: 8px 0;
+        margin-top: 8px;
     }
-    .kpi-sub {
-        font-size: 0.8rem;
-        color: #3B82F6;
-        font-weight: 600;
+    .exec-sub {
+        font-size: 0.76rem;
+        color: #64748B;
+        margin-top: 4px;
     }
 
+    /* Badges de estado */
+    .badge-critico {
+        background: #FEE2E2;
+        color: #B91C1C;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .badge-atencion {
+        background: #FEF3C7;
+        color: #B45309;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .badge-meta {
+        background: #D1FAE5;
+        color: #047857;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    /* Contenedor de filtros y secciones */
+    .filter-panel {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 16px 20px 8px 20px;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
     .section-title {
-        font-weight: 600;
+        font-weight: 700;
         font-size: 1.05rem;
-        color: #1B2A38;
-        margin: 1.6rem 0 0.5rem 0;
+        color: #0F172A;
+        margin: 1.4rem 0 0.6rem 0;
     }
     </style>
     """,
@@ -166,9 +230,11 @@ def crear_grafico_pareto(df_input: pd.DataFrame):
             "Descripción del artículo": "Producto",
             "Cantidad": "Unidades Entregadas",
         },
-        color_discrete_sequence=["#1B2B85"],
+        color_discrete_sequence=["#251B8C"],
     )
     fig_barras.update_layout(
+        plot_bgcolor="#FFFFFF",
+        paper_bgcolor="#FFFFFF",
         xaxis=dict(tickangle=-45),
         margin=dict(l=10, r=10, t=40, b=80),
         height=350,
@@ -189,11 +255,13 @@ def crear_grafico_pareto(df_input: pd.DataFrame):
     fig_linea.add_hline(
         y=80,
         line_dash="dash",
-        line_color="#EF4444",
+        line_color="#DC2626",
         annotation_text="Corte 80%",
         annotation_position="bottom right",
     )
     fig_linea.update_layout(
+        plot_bgcolor="#FFFFFF",
+        paper_bgcolor="#FFFFFF",
         xaxis=dict(tickangle=-45),
         yaxis=dict(range=[0, 105]),
         margin=dict(l=10, r=10, t=40, b=80),
@@ -225,7 +293,7 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
         parent=styles["Heading1"],
         fontName="Helvetica-Bold",
         fontSize=14,
-        textColor=colors.HexColor("#1B2B85"),
+        textColor=colors.HexColor("#251B8C"),
         spaceAfter=2,
     )
 
@@ -316,7 +384,7 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
 
     ts = TableStyle(
         [
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B2B85")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#251B8C")),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
@@ -417,49 +485,61 @@ if df.empty:
     st.stop()
 
 # ==========================================================================
-# BARRA SUPERIOR DE NAVEGACIÓN Y TÍTULO
+# BANNER EJECUTIVO SUPERIOR Y NAVEGACIÓN DE VISTA
 # ==========================================================================
-col_header, col_nav = st.columns([3, 1])
+fechas_base = pd.to_datetime(df["Fecha de vencimiento"].dropna())
+min_f_base = fechas_base.min().strftime("%d/%m/%Y") if not fechas_base.empty else "-"
+max_f_base = fechas_base.max().strftime("%d/%m/%Y") if not fechas_base.empty else "-"
+total_docs_base = df["Número de documento"].nunique()
 
-with col_header:
-    if st.session_state.pagina_actual == "registro":
-        st.markdown(
-            '<h1 style="font-size: 38px; color: #1B2B85; font-weight: 700; margin: 0;">📦 Registro de Entrega de Productos Terminados</h1>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            '<h1 style="font-size: 32px; color: #1B2B85; font-weight: 700; margin: 0;">📊 Dashboard de Indicadores Operativos (KPIs)</h1>',
-            unsafe_allow_html=True,
-        )
+if st.session_state.pagina_actual == "registro":
+    titulo_banner = "Entrega de productos terminados"
+    kicker_banner = "LOGÍSTICA · DESPACHO Y ALMACENES"
+    vista_chip = "Vista: Registro"
+else:
+    titulo_banner = "Indicadores operativos y KPIs"
+    kicker_banner = "LOGÍSTICA · ANALÍTICA Y CURVA ABC"
+    vista_chip = "Vista: KPIs"
 
-with col_nav:
+st.markdown(
+    f"""
+    <div class="hero-banner">
+        <div>
+            <div class="hero-kicker">{kicker_banner}</div>
+            <h1 class="hero-title">{titulo_banner}</h1>
+        </div>
+        <div class="hero-chips">
+            <span class="hero-chip">Vencimiento {min_f_base} al {max_f_base}</span>
+            <span class="hero-chip">{total_docs_base:,} documentos</span>
+            <span class="hero-chip">{vista_chip}</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+_, col_btn = st.columns([4.5, 1.5])
+with col_btn:
     if st.session_state.pagina_actual == "registro":
-        if st.button("📊 Ver Indicadores (KPIs)", use_container_width=True, type="primary"):
+        if st.button("📊 Ver Dashboard KPIs", use_container_width=True, type="primary"):
             st.session_state.pagina_actual = "kpis"
             st.rerun()
     else:
-        if st.button("⬅️ Volver al Registro", use_container_width=True, type="secondary"):
+        if st.button("📦 Volver a Registro", use_container_width=True, type="secondary"):
             st.session_state.pagina_actual = "registro"
             st.rerun()
-
-st.divider()
 
 # ==========================================================================
 # VISTA 1: REGISTRO DE ENTREGAS Y TABLAS
 # ==========================================================================
 if st.session_state.pagina_actual == "registro":
 
-    st.markdown(
-        '<div class="app-subtitle">Filtra por fecha, almacén, negocio, orden de fabricación o artículo para visualizar registros.</div>',
-        unsafe_allow_html=True,
-    )
-
-    col1, col2, col3, col_neg_reg = st.columns([2, 1.5, 1.5, 1.5])
-
     fechas_validas = pd.to_datetime(df["Fecha de vencimiento"].dropna())
     min_fecha = fechas_validas.min().date() if not fechas_validas.empty else datetime.now().date()
     max_fecha = fechas_validas.max().date() if not fechas_validas.empty else datetime.now().date()
+
+    st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
+    col1, col2, col3, col_neg_reg = st.columns([2, 1.5, 1.5, 1.5])
 
     with col1:
         rango_fechas = st.date_input(
@@ -484,7 +564,7 @@ if st.session_state.pagina_actual == "registro":
 
     with col2:
         de_almacenes = ["TODOS"] + sorted(df_fecha["De código de almacén"].dropna().unique())
-        de_almacen_sel = st.selectbox("De código de almacén", options=de_almacenes, key="reg_de_alm")
+        de_almacen_sel = st.selectbox("Almacén origen", options=de_almacenes, key="reg_de_alm")
 
     df_de_almacen = (
         df_fecha
@@ -495,7 +575,7 @@ if st.session_state.pagina_actual == "registro":
     with col3:
         almacenes = sorted(df_de_almacen["Código de almacén"].dropna().unique())
         almacenes_sel = st.multiselect(
-            "Código de almacén (Destino)", options=almacenes, default=[], key="reg_a_alm"
+            "Almacén destino", options=almacenes, default=[], key="reg_a_alm"
         )
 
     df_almacen = (
@@ -530,6 +610,8 @@ if st.session_state.pagina_actual == "registro":
     with col6:
         desc_sel = st.text_input("Descripción del artículo", value="", placeholder="Ej: ALFAJOR")
 
+    st.markdown("</div>", unsafe_allow_html=True)
+
     df_sel = df_negocio_reg.copy()
 
     if doc_sel.strip():
@@ -552,31 +634,73 @@ if st.session_state.pagina_actual == "registro":
     cantidad_total = df_sel["Cantidad"].sum()
     cantidad_pendiente_total = df_sel["CantidadPendiente"].sum()
 
-    st.markdown(
-        f"""
-        <div class="metric-row">
-            <div class="metric-card metric-docs">
-                <div class="metric-value">{n_documentos:,}</div>
-                <div class="metric-label">Documentos</div>
-            </div>
-            <div class="metric-card metric-items">
-                <div class="metric-value">{n_articulos:,}</div>
-                <div class="metric-label">Artículos distintos</div>
-            </div>
-            <div class="metric-card metric-qty">
-                <div class="metric-value">{cantidad_total:,.2f}</div>
-                <div class="metric-label">Cantidad total</div>
-            </div>
-            <div class="metric-card metric-pend">
-                <div class="metric-value">{cantidad_pendiente_total:,.2f}</div>
-                <div class="metric-label">Cantidad pendiente total</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    badge_pend = (
+        '<span class="badge-critico">CRÍTICO</span>'
+        if cantidad_pendiente_total > 0
+        else '<span class="badge-meta">AL DÍA</span>'
     )
 
-    st.markdown('<div class="section-title">Detalle</div>', unsafe_allow_html=True)
+    m1, m2, m3, m4 = st.columns(4)
+
+    with m1:
+        st.markdown(
+            f"""
+            <div class="exec-card accent-indigo">
+                <div class="exec-card-top">
+                    <div class="exec-value">{n_documentos:,}</div>
+                </div>
+                <div class="exec-label">Documentos</div>
+                <div class="exec-sub">Órdenes / entregas filtradas</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with m2:
+        st.markdown(
+            f"""
+            <div class="exec-card accent-amber">
+                <div class="exec-card-top">
+                    <div class="exec-value">{n_articulos:,}</div>
+                </div>
+                <div class="exec-label">Artículos distintos</div>
+                <div class="exec-sub">SKUs con movimiento</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with m3:
+        st.markdown(
+            f"""
+            <div class="exec-card accent-green">
+                <div class="exec-card-top">
+                    <div class="exec-value">{cantidad_total:,.0f}</div>
+                    <span class="badge-meta">VOLUMEN</span>
+                </div>
+                <div class="exec-label">Cantidad total</div>
+                <div class="exec-sub">Unidades programadas / entregadas</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with m4:
+        st.markdown(
+            f"""
+            <div class="exec-card accent-red">
+                <div class="exec-card-top">
+                    <div class="exec-value">{cantidad_pendiente_total:,.0f}</div>
+                    {badge_pend}
+                </div>
+                <div class="exec-label">Cantidad pendiente</div>
+                <div class="exec-sub">Saldo por atender</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.markdown('<div class="section-title">Detalle de Entregas</div>', unsafe_allow_html=True)
     tabla_cols = [
         "Número de documento",
         "Fecha de vencimiento",
@@ -647,7 +771,7 @@ if st.session_state.pagina_actual == "registro":
         )
         pdf_bytes = generar_pdf_resumen_por_fecha(pivote, filtros_str)
 
-        col_pdf, _ = st.columns([1, 3])
+        col_pdf, _ = st.columns([1.4, 3.6])
         with col_pdf:
             st.download_button(
                 label="📄 Exportar Resumen por Día a PDF",
@@ -662,14 +786,6 @@ if st.session_state.pagina_actual == "registro":
 # ==========================================================================
 elif st.session_state.pagina_actual == "kpis":
 
-    st.markdown(
-        '<div class="app-subtitle">Selecciona el rango de fechas, almacenes, negocio y artículo para consultar los indicadores.</div>',
-        unsafe_allow_html=True,
-    )
-
-    # FILTROS DE KPIS - FILA 1 (Fechas, Almacenes y Negocio)
-    ck1, ck2, ck3, ck_neg = st.columns([2, 1.5, 1.5, 1.5])
-
     fechas_validas_kpi = pd.to_datetime(df["Fecha de vencimiento"].dropna())
     min_fecha_k = (
         fechas_validas_kpi.min().date() if not fechas_validas_kpi.empty else datetime.now().date()
@@ -678,9 +794,12 @@ elif st.session_state.pagina_actual == "kpis":
         fechas_validas_kpi.max().date() if not fechas_validas_kpi.empty else datetime.now().date()
     )
 
+    st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
+    ck1, ck2, ck3, ck_neg = st.columns([2, 1.5, 1.5, 1.5])
+
     with ck1:
         rango_kpi = st.date_input(
-            "Rango de Fechas (KPIs)",
+            "Rango de fechas",
             value=(min_fecha_k, max_fecha_k),
             min_value=min_fecha_k,
             max_value=max_fecha_k,
@@ -700,9 +819,7 @@ elif st.session_state.pagina_actual == "kpis":
 
     with ck2:
         de_almacenes_k = ["TODOS"] + sorted(df_kpi["De código de almacén"].dropna().unique())
-        de_alm_kpi = st.selectbox(
-            "De código de almacén (Origen)", options=de_almacenes_k, key="kpi_de_alm"
-        )
+        de_alm_kpi = st.selectbox("Almacén origen", options=de_almacenes_k, key="kpi_de_alm")
 
     if de_alm_kpi != "TODOS":
         df_kpi = df_kpi[df_kpi["De código de almacén"] == de_alm_kpi]
@@ -710,7 +827,7 @@ elif st.session_state.pagina_actual == "kpis":
     with ck3:
         almacenes_k = sorted(df_kpi["Código de almacén"].dropna().unique())
         a_alm_kpi = st.multiselect(
-            "Código de almacén (Destino)", options=almacenes_k, default=[], key="kpi_a_alm"
+            "Almacén destino", options=almacenes_k, default=[], key="kpi_a_alm"
         )
 
     if a_alm_kpi:
@@ -728,18 +845,19 @@ elif st.session_state.pagina_actual == "kpis":
     if negocio_kpi != "TODOS" and "Negocio" in df_kpi.columns:
         df_kpi = df_kpi[df_kpi["Negocio"] == negocio_kpi]
 
-    # FILTROS DE KPIS - FILA 2 (Artículo y Descripción)
     ck4, ck5 = st.columns(2)
 
     with ck4:
         art_kpi = st.text_input(
-            "Código de artículo (KPIs)", value="", placeholder="Ej: M6020039", key="kpi_art"
+            "Código de artículo", value="", placeholder="Ej: M6020039", key="kpi_art"
         )
 
     with ck5:
         desc_kpi = st.text_input(
-            "Descripción del artículo (KPIs)", value="", placeholder="Ej: ALFAJOR", key="kpi_desc"
+            "Descripción del artículo", value="", placeholder="Ej: ALFAJOR", key="kpi_desc"
         )
+
+    st.markdown("</div>", unsafe_allow_html=True)
 
     if art_kpi.strip():
         df_kpi = df_kpi[
@@ -751,14 +869,9 @@ elif st.session_state.pagina_actual == "kpis":
             df_kpi["Descripción del artículo"].str.contains(desc_kpi.strip(), case=False, na=False)
         ]
 
-    st.markdown("---")
-
     if df_kpi.empty:
         st.warning("No hay registros para los filtros seleccionados.")
     else:
-        # -------------------------------------------------------------------------
-        # CÁLCULOS PRINCIPALES Y KPIS
-        # -------------------------------------------------------------------------
         total_unidades = df_kpi["Cantidad"].sum()
         total_docs = df_kpi["Número de documento"].nunique()
         total_dias_actividad = df_kpi["Fecha de vencimiento"].nunique()
@@ -775,12 +888,10 @@ elif st.session_state.pagina_actual == "kpis":
             else 0
         )
 
-        # Fill Rate
         docs_pendientes = df_kpi.groupby("Número de documento")["CantidadPendiente"].sum()
         docs_completos = (docs_pendientes == 0).sum()
         pct_fill_rate = (docs_completos / total_docs * 100) if total_docs > 0 else 0
 
-        # Mix por Negocio
         if "Negocio" in df_kpi.columns and total_unidades > 0:
             vol_b2b = df_kpi[df_kpi["Negocio"] == "B2B"]["Cantidad"].sum()
             vol_b2c = df_kpi[df_kpi["Negocio"] == "B2C"]["Cantidad"].sum()
@@ -793,32 +904,21 @@ elif st.session_state.pagina_actual == "kpis":
         else:
             pct_b2b, pct_b2c, pct_salado, pct_froyo = 0, 0, 0, 0
 
-        # Concentración Top 20% SKUs
-        if total_sku > 0 and total_unidades > 0:
-            top_20_count = max(1, int(total_sku * 0.20))
-            vol_top_20 = (
-                df_kpi.groupby("Número de artículo")["Cantidad"]
-                .sum()
-                .sort_values(ascending=False)
-                .head(top_20_count)
-                .sum()
-            )
-            pct_pareto = (vol_top_20 / total_unidades) * 100
-        else:
-            pct_pareto = 0
+        badge_fill = (
+            '<span class="badge-meta">EN META</span>'
+            if pct_fill_rate >= 90
+            else ('<span class="badge-atencion">ATENCIÓN</span>' if pct_fill_rate >= 70 else '<span class="badge-critico">CRÍTICO</span>')
+        )
 
-        # -------------------------------------------------------------------------
-        # TARJETAS DE KPIS PRINCIPALES (FILA 1 Y 2)
-        # -------------------------------------------------------------------------
         kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 
         with kpi1:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Promedio Productos / Doc</div>
-                    <div class="kpi-value-big">{prom_prod_por_doc:.1f}</div>
-                    <div class="kpi-sub" style="color: #6366F1;">📦 Ítems distintos / Documento</div>
+                <div class="exec-card accent-indigo">
+                    <div class="exec-value">{prom_prod_por_doc:.1f}</div>
+                    <div class="exec-label">Promedio productos / doc</div>
+                    <div class="exec-sub">Ítems distintos por documento</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -827,10 +927,10 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi2:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Promedio Productos / Día</div>
-                    <div class="kpi-value-big">{prom_prod_por_dia:.1f}</div>
-                    <div class="kpi-sub" style="color: #2563EB;">📅 Ítems distintos / Día</div>
+                <div class="exec-card accent-blue">
+                    <div class="exec-value">{prom_prod_por_dia:.1f}</div>
+                    <div class="exec-label">Promedio productos / día</div>
+                    <div class="exec-sub">Ítems distintos por fecha</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -839,10 +939,10 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi3:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Variedad de SKUs</div>
-                    <div class="kpi-value-big">{total_sku:,}</div>
-                    <div class="kpi-sub" style="color: #D97706;">🏷️ Catálogo Movido</div>
+                <div class="exec-card accent-amber">
+                    <div class="exec-value">{total_sku:,}</div>
+                    <div class="exec-label">Variedad de SKUs</div>
+                    <div class="exec-sub">Catálogo movido en el rango</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -851,10 +951,10 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi4:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Días Operativos</div>
-                    <div class="kpi-value-big">{total_dias_actividad}</div>
-                    <div class="kpi-sub" style="color: #059669;">🗓️ Cobertura de Calendario</div>
+                <div class="exec-card accent-green">
+                    <div class="exec-value">{total_dias_actividad}</div>
+                    <div class="exec-label">Días operativos</div>
+                    <div class="exec-sub">Cobertura de calendario</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -867,10 +967,13 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi5:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Nivel de Servicio (Fill Rate)</div>
-                    <div class="kpi-value-big">{pct_fill_rate:.1f}%</div>
-                    <div class="kpi-sub" style="color: #059669;">✅ Docs Entregados al 100%</div>
+                <div class="exec-card accent-green">
+                    <div class="exec-card-top">
+                        <div class="exec-value">{pct_fill_rate:.1f}%</div>
+                        {badge_fill}
+                    </div>
+                    <div class="exec-label">Fill Rate</div>
+                    <div class="exec-sub">Docs sin saldo pendiente</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -879,10 +982,10 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi6:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Participación B2B</div>
-                    <div class="kpi-value-big">{pct_b2b:.1f}%</div>
-                    <div class="kpi-sub" style="color: #2563EB;">🏢 Del Volumen Total</div>
+                <div class="exec-card accent-blue">
+                    <div class="exec-value">{pct_b2b:.1f}%</div>
+                    <div class="exec-label">Mix B2B</div>
+                    <div class="exec-sub">Participación en volumen</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -891,10 +994,10 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi7:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Participación B2C</div>
-                    <div class="kpi-value-big">{pct_b2c:.1f}%</div>
-                    <div class="kpi-sub" style="color: #8B5CF6;">🏪 Del Volumen Total</div>
+                <div class="exec-card accent-violet">
+                    <div class="exec-value">{pct_b2c:.1f}%</div>
+                    <div class="exec-label">Mix B2C</div>
+                    <div class="exec-sub">Participación en volumen</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -903,10 +1006,10 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi8:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Participación SALADO</div>
-                    <div class="kpi-value-big">{pct_salado:.1f}%</div>
-                    <div class="kpi-sub" style="color: #059669;">🥖 Del Volumen Total</div>
+                <div class="exec-card accent-green">
+                    <div class="exec-value">{pct_salado:.1f}%</div>
+                    <div class="exec-label">Mix SALADO</div>
+                    <div class="exec-sub">Participación en volumen</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -915,20 +1018,17 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi9:
             st.markdown(
                 f"""
-                <div class="kpi-card">
-                    <div class="kpi-title">Participación FROYO</div>
-                    <div class="kpi-value-big">{pct_froyo:.1f}%</div>
-                    <div class="kpi-sub" style="color: #0891B2;">🍨 Del Volumen Total</div>
+                <div class="exec-card accent-cyan">
+                    <div class="exec-value">{pct_froyo:.1f}%</div>
+                    <div class="exec-label">Mix FROYO</div>
+                    <div class="exec-sub">Participación en volumen</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-        st.markdown("---")
+        st.markdown('<div class="section-title">Gráficos Operativos</div>', unsafe_allow_html=True)
 
-        # -------------------------------------------------------------------------
-        # SECCIÓN DE GRÁFICOS (VOLUMEN, TENDENCIA, MIX NEGOCIO)
-        # -------------------------------------------------------------------------
         col_chart1, col_chart2, col_chart3 = st.columns([1.5, 1.5, 1])
 
         with col_chart1:
@@ -944,9 +1044,11 @@ elif st.session_state.pagina_actual == "kpis":
                 top_productos,
                 x="Descripción del artículo",
                 y="Cantidad",
-                color_discrete_sequence=["#1B2B85"],
+                color_discrete_sequence=["#251B8C"],
             )
             fig_top10.update_layout(
+                plot_bgcolor="#FFFFFF",
+                paper_bgcolor="#FFFFFF",
                 xaxis=dict(categoryorder="total descending", tickangle=-45),
                 margin=dict(l=10, r=10, t=10, b=80),
                 height=320,
@@ -964,7 +1066,7 @@ elif st.session_state.pagina_actual == "kpis":
                 evolucion_volumen,
                 x="Fecha de vencimiento",
                 y="Cantidad",
-                color="#2C5F7C",
+                color="#2563EB",
             )
 
         with col_chart3:
@@ -979,7 +1081,7 @@ elif st.session_state.pagina_actual == "kpis":
                     color="Negocio",
                     color_discrete_map={
                         "B2B": "#2563EB",
-                        "B2C": "#8B5CF6",
+                        "B2C": "#7C3AED",
                         "CAMPAÑA": "#D97706",
                         "SALADO": "#059669",
                         "FROYO": "#0891B2",
@@ -987,6 +1089,7 @@ elif st.session_state.pagina_actual == "kpis":
                 )
                 fig_pie.update_traces(textinfo="percent+label", textposition="inside")
                 fig_pie.update_layout(
+                    paper_bgcolor="#FFFFFF",
                     showlegend=False,
                     margin=dict(t=10, b=10, l=10, r=10),
                     height=280,
@@ -995,10 +1098,7 @@ elif st.session_state.pagina_actual == "kpis":
             else:
                 st.info("Sin datos de Negocio")
 
-        st.markdown("---")
-
-        # SECCIÓN PARETO DISPUESTA VERTICALMENTE
-        st.markdown("### 📈 Análisis de Concentración Pareto (Curva ABC)")
+        st.markdown('<div class="section-title">Análisis de Concentración Pareto (Curva ABC)</div>', unsafe_allow_html=True)
         resultado_pareto = crear_grafico_pareto(df_kpi)
         if resultado_pareto:
             fig_barras, fig_linea = resultado_pareto
@@ -1007,10 +1107,7 @@ elif st.session_state.pagina_actual == "kpis":
         else:
             st.info("Sin información para generar la curva Pareto.")
 
-        st.markdown("---")
-
-        # DETALLE DE PRODUCTOS ENTREGADOS
-        st.markdown("### 📋 Detalle Completo de Productos Entregados (Mayor a Menor)")
+        st.markdown('<div class="section-title">Detalle Completo de Productos Entregados (Mayor a Menor)</div>', unsafe_allow_html=True)
 
         detalle_productos = (
             df_kpi.groupby(["Número de artículo", "Descripción del artículo"])
