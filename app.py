@@ -33,25 +33,21 @@ if "pagina_actual" not in st.session_state:
     st.session_state.pagina_actual = "registro"
 
 # --------------------------------------------------------------------------
-# Estilos CSS (Estilo Ejecutivo tipo Banner + Tarjetas con Borde Lateral)
+# Estilos CSS (Estilo Ejecutivo + Encabezado nativo oculto + 4 esquinas)
 # --------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    /* Ocultar encabezado superior nativo de Streamlit */
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
+
+    /* Ocultar encabezado y barra superior nativa de Streamlit */
     header[data-testid="stHeader"],
     [data-testid="stToolbar"],
+    [data-testid="stDecoration"],
     #MainMenu {
         display: none !important;
         visibility: hidden !important;
     }
-
-    .block-container {
-        padding-top: 2rem !important;
-        padding-bottom: 2.5rem !important;
-    }
-    
-    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'IBM Plex Sans', sans-serif;
@@ -59,16 +55,17 @@ st.markdown(
     }
 
     .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2.5rem;
+        padding-top: 2rem !important;
+        padding-bottom: 2.5rem !important;
     }
 
     /* Banner superior con las 4 esquinas redondeadas */
     .hero-banner {
+        position: relative;
         background: linear-gradient(95deg, #251B8C 0%, #3725A8 55%, #4A2BC2 100%) !important;
         border-radius: 18px !important;
         overflow: hidden !important;
-        padding: 24px 28px !important;
+        padding: 24px 28px 36px 28px !important;
         color: #FFFFFF !important;
         display: flex;
         justify-content: space-between;
@@ -76,7 +73,7 @@ st.markdown(
         flex-wrap: wrap;
         gap: 16px;
         box-shadow: 0 10px 25px -5px rgba(37, 27, 140, 0.25);
-        margin-bottom: 1.25rem;
+        margin-bottom: 1.1rem;
     }
     .hero-kicker {
         font-size: 0.72rem;
@@ -108,6 +105,15 @@ st.markdown(
         padding: 6px 12px;
         border-radius: 999px;
         backdrop-filter: blur(6px);
+    }
+    .hero-updated {
+        position: absolute;
+        right: 22px;
+        bottom: 10px;
+        font-size: 0.72rem;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.88);
+        letter-spacing: 0.2px;
     }
 
     /* Tarjetas con acento lateral izquierdo */
@@ -373,9 +379,7 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
         fila = []
         for col in columnas:
             val = row[col]
-            if col == "Número de artículo":
-                fila.append(Paragraph(str(val), cell_body_left))
-            elif col == "Descripción del artículo":
+            if col in ["Número de artículo", "Descripción del artículo"]:
                 fila.append(Paragraph(str(val), cell_body_left))
             else:
                 txt_val = f"{val:,.0f}" if val > 0 else "-"
@@ -416,7 +420,7 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
 
 
 # --------------------------------------------------------------------------
-# Carga NATIVA de datos con gspread
+# Carga NATIVA de datos y última actualización con gspread
 # --------------------------------------------------------------------------
 REQUIRED_COLS = [
     "Número de documento",
@@ -432,30 +436,41 @@ REQUIRED_COLS = [
 ]
 
 
+def _get_gspread_spreadsheet():
+    sec_gsheets = st.secrets["connections"]["gsheets"]
+    credentials_dict = dict(sec_gsheets)
+
+    if "private_key" in credentials_dict:
+        pk = str(credentials_dict["private_key"])
+        credentials_dict["private_key"] = pk.replace("\\n", "\n")
+
+    scopes = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive",
+    ]
+
+    creds = Credentials.from_service_account_info(credentials_dict, scopes=scopes)
+    client = gspread.authorize(creds)
+    spreadsheet_url = credentials_dict.get("spreadsheet")
+    return client.open_by_url(spreadsheet_url)
+
+
 @st.cache_data(ttl=300, show_spinner="Cargando datos desde Google Sheets…")
-def load_data() -> pd.DataFrame:
+def load_data() -> tuple[pd.DataFrame, str]:
+    ultima_actualizacion = "Sin registro"
     try:
-        sec_gsheets = st.secrets["connections"]["gsheets"]
-        credentials_dict = dict(sec_gsheets)
-
-        if "private_key" in credentials_dict:
-            pk = str(credentials_dict["private_key"])
-            credentials_dict["private_key"] = pk.replace("\\n", "\n")
-
-        scopes = [
-            "https://www.googleapis.com/auth/spreadsheets",
-            "https://www.googleapis.com/auth/drive",
-        ]
-
-        creds = Credentials.from_service_account_info(credentials_dict, scopes=scopes)
-        client = gspread.authorize(creds)
-
-        spreadsheet_url = credentials_dict.get("spreadsheet")
-        sh = client.open_by_url(spreadsheet_url)
+        sh = _get_gspread_spreadsheet()
         worksheet = sh.worksheet("Sheet1")
-
         data = worksheet.get_all_records()
         df = pd.DataFrame(data)
+
+        try:
+            ws_meta = sh.worksheet("Meta")
+            val_meta = ws_meta.acell("B1").value
+            if val_meta and str(val_meta).strip():
+                ultima_actualizacion = str(val_meta).strip()
+        except Exception:
+            ultima_actualizacion = "Sin registro"
     except Exception as e:
         st.error(f"Error al conectar con Google Sheets: {e}")
         st.stop()
@@ -489,10 +504,10 @@ def load_data() -> pd.DataFrame:
         & (df["CantidadAtendida"] == 0)
     )
     df = df[~excluir]
-    return df
+    return df, ultima_actualizacion
 
 
-df = load_data()
+df, ultima_actualizacion = load_data()
 
 if df.empty:
     st.warning("No quedaron registros disponibles.")
@@ -508,7 +523,7 @@ total_docs_base = df["Número de documento"].nunique()
 
 if st.session_state.pagina_actual == "registro":
     titulo_banner = "Entrega de productos terminados"
-    kicker_banner = "DESPACHO Y ALMACENES"
+    kicker_banner = "LOGÍSTICA · DESPACHO Y ALMACENES"
     vista_chip = "Vista: Registro"
 else:
     titulo_banner = "Indicadores operativos y KPIs"
@@ -527,6 +542,7 @@ st.markdown(
             <span class="hero-chip">{total_docs_base:,} documentos</span>
             <span class="hero-chip">{vista_chip}</span>
         </div>
+        <div class="hero-updated">Última actualización Sheets: {ultima_actualizacion}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -921,7 +937,11 @@ elif st.session_state.pagina_actual == "kpis":
         badge_fill = (
             '<span class="badge-meta">EN META</span>'
             if pct_fill_rate >= 90
-            else ('<span class="badge-atencion">ATENCIÓN</span>' if pct_fill_rate >= 70 else '<span class="badge-critico">CRÍTICO</span>')
+            else (
+                '<span class="badge-atencion">ATENCIÓN</span>'
+                if pct_fill_rate >= 70
+                else '<span class="badge-critico">CRÍTICO</span>'
+            )
         )
 
         kpi1, kpi2, kpi3, kpi4 = st.columns(4)
@@ -1112,7 +1132,10 @@ elif st.session_state.pagina_actual == "kpis":
             else:
                 st.info("Sin datos de Negocio")
 
-        st.markdown('<div class="section-title">Análisis de Concentración Pareto (Curva ABC)</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="section-title">Análisis de Concentración Pareto (Curva ABC)</div>',
+            unsafe_allow_html=True,
+        )
         resultado_pareto = crear_grafico_pareto(df_kpi)
         if resultado_pareto:
             fig_barras, fig_linea = resultado_pareto
@@ -1121,7 +1144,10 @@ elif st.session_state.pagina_actual == "kpis":
         else:
             st.info("Sin información para generar la curva Pareto.")
 
-        st.markdown('<div class="section-title">Detalle Completo de Productos Entregados (Mayor a Menor)</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="section-title">Detalle Completo de Productos Entregados (Mayor a Menor)</div>',
+            unsafe_allow_html=True,
+        )
 
         detalle_productos = (
             df_kpi.groupby(["Número de artículo", "Descripción del artículo"])
