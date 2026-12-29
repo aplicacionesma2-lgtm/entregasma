@@ -2,9 +2,9 @@
 Panel de Registro de Entrega de Productos Terminados, KPIs y Cierre Ejecutivo
 -----------------------------------------------------------------------------
 Lee los registros desde Google Sheets mediante gspread nativo (Sheet1, Meta
-y Costos), gestiona la exploración de entregas, exportación a PDF diario,
-Dashboard de KPIs (unidades/Pareto) y Vista de Cierre Ejecutivo valorizada
-en S/ (almacén 072) con narrativa automática, comparativas y PDF ejecutivo.
+y Costos). CantidadAtendida se mantiene solo como referencia visual en tablas;
+Cierre Ejecutivo se centra en cantidades entregadas, costo 072, comparativas
+por negocio, almacenes, estacionalidad/ritmo, Pareto financiero y PDF.
 """
 
 from datetime import datetime
@@ -317,52 +317,24 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
         bottomMargin=0.8 * cm,
     )
 
-    story = []
     styles = getSampleStyleSheet()
-
     title_style = ParagraphStyle(
-        "DocTitle",
-        parent=styles["Heading1"],
-        fontName="Helvetica-Bold",
-        fontSize=14,
-        textColor=colors.HexColor("#251B8C"),
-        spaceAfter=2,
+        "DocTitle", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=14, textColor=colors.HexColor("#251B8C"), spaceAfter=2
     )
     subtitle_style = ParagraphStyle(
-        "DocSubTitle",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=8,
-        textColor=colors.HexColor("#5A6B7A"),
-        spaceAfter=6,
+        "DocSubTitle", parent=styles["Normal"], fontName="Helvetica", fontSize=8, textColor=colors.HexColor("#5A6B7A"), spaceAfter=6
     )
-    cell_header_style = ParagraphStyle(
-        "HeaderCell", fontName="Helvetica-Bold", fontSize=7, textColor=colors.white, alignment=1
-    )
-    cell_header_left = ParagraphStyle(
-        "HeaderCellLeft", fontName="Helvetica-Bold", fontSize=7, textColor=colors.white, alignment=0
-    )
-    cell_body_left = ParagraphStyle(
-        "BodyCellLeft",
-        fontName="Helvetica",
-        fontSize=6.5,
-        leading=8,
-        textColor=colors.HexColor("#1B2A38"),
-        alignment=0,
-    )
-    cell_body_center = ParagraphStyle(
-        "BodyCellCenter",
-        fontName="Helvetica",
-        fontSize=6.5,
-        leading=8,
-        textColor=colors.HexColor("#1B2A38"),
-        alignment=1,
-    )
+    cell_header_style = ParagraphStyle("HeaderCell", fontName="Helvetica-Bold", fontSize=7, textColor=colors.white, alignment=1)
+    cell_header_left = ParagraphStyle("HeaderCellLeft", fontName="Helvetica-Bold", fontSize=7, textColor=colors.white, alignment=0)
+    cell_body_left = ParagraphStyle("BodyCellLeft", fontName="Helvetica", fontSize=6.5, leading=8, textColor=colors.HexColor("#1B2A38"), alignment=0)
+    cell_body_center = ParagraphStyle("BodyCellCenter", fontName="Helvetica", fontSize=6.5, leading=8, textColor=colors.HexColor("#1B2A38"), alignment=1)
 
     fecha_emision = datetime.now().strftime("%d/%m/%Y %H:%M")
-    story.append(Paragraph("Resumen de Entregas por Artículo y Día", title_style))
-    story.append(Paragraph(f"Filtros: {filtros_info} | Generado el: {fecha_emision}", subtitle_style))
-    story.append(Spacer(1, 4))
+    story = [
+        Paragraph("Resumen de Entregas por Artículo y Día", title_style),
+        Paragraph(f"Filtros: {filtros_info} | Generado el: {fecha_emision}", subtitle_style),
+        Spacer(1, 4),
+    ]
 
     columnas = list(df_pivote.columns)
     headers = [
@@ -410,13 +382,14 @@ def generar_pdf_resumen_por_fecha(df_pivote: pd.DataFrame, filtros_info: str) ->
 
 
 # --------------------------------------------------------------------------
-# PDF Ejecutivo de Cierre (Valorizado en S/ + Top Pendientes)
+# PDF Ejecutivo de Cierre (Solo cantidades entregadas, costo 072 y comparativas)
 # --------------------------------------------------------------------------
 def generar_pdf_cierre_ejecutivo(
     resumen_kpis: dict,
     lineas_narrativa: list[str],
     df_negocio: pd.DataFrame,
-    df_pendientes_top: pd.DataFrame,
+    df_top_productos: pd.DataFrame,
+    df_top_almacenes: pd.DataFrame,
     rango_txt: str,
 ) -> BytesIO:
     buffer = BytesIO()
@@ -430,40 +403,10 @@ def generar_pdf_cierre_ejecutivo(
     )
 
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        "ExecTitle",
-        parent=styles["Heading1"],
-        fontName="Helvetica-Bold",
-        fontSize=16,
-        textColor=colors.HexColor("#251B8C"),
-        spaceAfter=2,
-    )
-    sub_style = ParagraphStyle(
-        "ExecSub",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=8.5,
-        textColor=colors.HexColor("#475569"),
-        spaceAfter=8,
-    )
-    sec_style = ParagraphStyle(
-        "ExecSec",
-        parent=styles["Heading2"],
-        fontName="Helvetica-Bold",
-        fontSize=11,
-        textColor=colors.HexColor("#0F172A"),
-        spaceBefore=8,
-        spaceAfter=4,
-    )
-    body_style = ParagraphStyle(
-        "ExecBody",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=8.5,
-        leading=12,
-        textColor=colors.HexColor("#1E293B"),
-        spaceAfter=3,
-    )
+    title_style = ParagraphStyle("ExecTitle", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=16, textColor=colors.HexColor("#251B8C"), spaceAfter=2)
+    sub_style = ParagraphStyle("ExecSub", parent=styles["Normal"], fontName="Helvetica", fontSize=8.5, textColor=colors.HexColor("#475569"), spaceAfter=8)
+    sec_style = ParagraphStyle("ExecSec", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=11, textColor=colors.HexColor("#0F172A"), spaceBefore=8, spaceAfter=4)
+    body_style = ParagraphStyle("ExecBody", parent=styles["Normal"], fontName="Helvetica", fontSize=8.5, leading=12, textColor=colors.HexColor("#1E293B"), spaceAfter=3)
 
     story = [
         Paragraph("Informe Ejecutivo de Cierre — Entrega de Productos Terminados", title_style),
@@ -474,17 +417,17 @@ def generar_pdf_cierre_ejecutivo(
     ]
 
     kpi_table_data = [
-        ["Documentos", "Unidades Totales", "Valor Total (S/)", "Valor Atendido (S/)", "Valor Pendiente (S/)", "Fill Rate"],
+        ["Documentos", "SKUs Movidos", "Días Operativos", "Unidades Entregadas", "Valor Total (S/)", "Costo Prom. / Und"],
         [
             f"{resumen_kpis['docs']:,}",
+            f"{resumen_kpis['skus']:,}",
+            f"{resumen_kpis['dias']:,}",
             f"{resumen_kpis['unidades']:,.0f}",
             f"S/ {resumen_kpis['valor_total']:,.2f}",
-            f"S/ {resumen_kpis['valor_atendido']:,.2f}",
-            f"S/ {resumen_kpis['valor_pendiente']:,.2f}",
-            f"{resumen_kpis['fill_rate']:.1f}%",
+            f"S/ {resumen_kpis['costo_prom_und']:,.2f}",
         ],
     ]
-    kpi_tbl = Table(kpi_table_data, colWidths=[3.5 * cm, 4.2 * cm, 4.6 * cm, 4.6 * cm, 4.8 * cm, 3.0 * cm])
+    kpi_tbl = Table(kpi_table_data, colWidths=[3.3 * cm, 3.2 * cm, 3.2 * cm, 4.8 * cm, 5.2 * cm, 4.8 * cm])
     kpi_tbl.setStyle(
         TableStyle(
             [
@@ -508,20 +451,22 @@ def generar_pdf_cierre_ejecutivo(
         story.append(Paragraph(f"• {linea}", body_style))
 
     if not df_negocio.empty:
-        story.append(Paragraph("Comparativa por Negocio (Volumen vs. Valor S/)", sec_style))
-        neg_rows = [["Negocio", "Unidades", "% Unidades", "Valor (S/)", "% Valor", "Pendiente (S/)"]]
+        story.append(Paragraph("Comparativa por Negocio (Unidades vs. Valor S/)", sec_style))
+        neg_rows = [["Negocio", "Docs", "SKUs", "Unidades", "% Unidades", "Valor (S/)", "% Valor", "Costo Prom. / Und"]]
         for _, r in df_negocio.iterrows():
             neg_rows.append(
                 [
                     str(r["Negocio"]),
+                    f"{int(r['Docs']):,}",
+                    f"{int(r['SKUs']):,}",
                     f"{r['Cantidad']:,.0f}",
                     f"{r['% Unidades']:.1f}%",
                     f"S/ {r['Valor_Total']:,.2f}",
                     f"{r['% Valor']:.1f}%",
-                    f"S/ {r['Valor_Pendiente']:,.2f}",
+                    f"S/ {r['Costo_Prom_Und']:,.2f}",
                 ]
             )
-        neg_tbl = Table(neg_rows, colWidths=[4.2 * cm, 4.2 * cm, 3.2 * cm, 4.8 * cm, 3.2 * cm, 4.8 * cm])
+        neg_tbl = Table(neg_rows, colWidths=[3.4 * cm, 2.0 * cm, 2.0 * cm, 3.8 * cm, 2.8 * cm, 4.4 * cm, 2.6 * cm, 3.4 * cm])
         neg_tbl.setStyle(
             TableStyle(
                 [
@@ -538,37 +483,69 @@ def generar_pdf_cierre_ejecutivo(
         )
         story.append(neg_tbl)
 
-    if not df_pendientes_top.empty:
+    if not df_top_productos.empty:
         story.append(Spacer(1, 6))
-        story.append(Paragraph("Top 10 Pendientes Críticos por Valor (S/)", sec_style))
-        pend_rows = [["Código", "Artículo", "Destino", "Cant. Pendiente", "Costo 072", "Valor Pendiente (S/)"]]
-        for _, r in df_pendientes_top.head(10).iterrows():
-            pend_rows.append(
+        story.append(Paragraph("Top 10 Productos por Valor (S/)", sec_style))
+        prod_rows = [["Código", "Artículo", "Negocio", "Unidades", "Costo 072", "Valor Total (S/)", "% Valor"]]
+        for _, r in df_top_productos.head(10).iterrows():
+            prod_rows.append(
                 [
                     str(r["Número de artículo"]),
-                    str(r["Descripción del artículo"])[:42],
-                    str(r["Código de almacén"]),
-                    f"{r['CantidadPendiente']:,.0f}",
+                    str(r["Descripción del artículo"])[:40],
+                    str(r["Negocio"]),
+                    f"{r['Cantidad']:,.0f}",
                     f"S/ {r['Costo_Unitario']:,.2f}",
-                    f"S/ {r['Valor_Pendiente']:,.2f}",
+                    f"S/ {r['Valor_Total']:,.2f}",
+                    f"{r['% Valor']:.1f}%",
                 ]
             )
-        pend_tbl = Table(pend_rows, colWidths=[3.0 * cm, 10.2 * cm, 2.5 * cm, 3.2 * cm, 2.8 * cm, 3.7 * cm])
-        pend_tbl.setStyle(
+        prod_tbl = Table(prod_rows, colWidths=[2.8 * cm, 9.6 * cm, 2.5 * cm, 3.0 * cm, 2.5 * cm, 3.6 * cm, 2.4 * cm])
+        prod_tbl.setStyle(
             TableStyle(
                 [
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#B91C1C")),
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#251B8C")),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                     ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                     ("FONTSIZE", (0, 0), (-1, -1), 7.5),
                     ("ALIGN", (3, 0), (-1, -1), "RIGHT"),
                     ("ALIGN", (0, 0), (2, -1), "LEFT"),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FEF2F2")]),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
                     ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
                 ]
             )
         )
-        story.append(pend_tbl)
+        story.append(prod_tbl)
+
+    if not df_top_almacenes.empty:
+        story.append(Spacer(1, 6))
+        story.append(Paragraph("Top 8 Almacenes Destino por Valor (S/)", sec_style))
+        alm_rows = [["Almacén Destino", "Docs", "Unidades", "Valor Total (S/)", "% Valor"]]
+        for _, r in df_top_almacenes.head(8).iterrows():
+            alm_rows.append(
+                [
+                    str(r["Código de almacén"]),
+                    f"{int(r['Docs']):,}",
+                    f"{r['Cantidad']:,.0f}",
+                    f"S/ {r['Valor_Total']:,.2f}",
+                    f"{r['% Valor']:.1f}%",
+                ]
+            )
+        alm_tbl = Table(alm_rows, colWidths=[5.0 * cm, 3.5 * cm, 5.5 * cm, 6.5 * cm, 5.9 * cm])
+        alm_tbl.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#059669")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 7.5),
+                    ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+                    ("ALIGN", (0, 0), (0, -1), "LEFT"),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#ECFDF5")]),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
+                ]
+            )
+        )
+        story.append(alm_tbl)
 
     doc.build(story)
     buffer.seek(0)
@@ -678,12 +655,8 @@ def load_data() -> tuple[pd.DataFrame, str, int]:
 
     df["Costo_Unitario"] = df["Número de artículo"].map(mapa_costos).fillna(0.0)
     df["Valor_Total"] = df["Cantidad"] * df["Costo_Unitario"]
-    df["Valor_Atendido"] = df["CantidadAtendida"] * df["Costo_Unitario"]
-    df["Valor_Pendiente"] = df["CantidadPendiente"] * df["Costo_Unitario"]
 
-    skus_sin_costo = int(
-        df.groupby("Número de artículo")["Costo_Unitario"].first().eq(0).sum()
-    )
+    skus_sin_costo = int(df.groupby("Número de artículo")["Costo_Unitario"].first().eq(0).sum())
 
     return df, ultima_actualizacion, skus_sin_costo
 
@@ -752,7 +725,7 @@ with b_ref:
         st.rerun()
 
 # ==========================================================================
-# VISTA 1: REGISTRO DE ENTREGAS Y TABLAS
+# VISTA 1: REGISTRO DE ENTREGAS Y TABLAS (CantidadAtendida solo referencial)
 # ==========================================================================
 if st.session_state.pagina_actual == "registro":
 
@@ -765,12 +738,7 @@ if st.session_state.pagina_actual == "registro":
 
     with col1:
         rango_fechas = st.date_input(
-            "Fecha de vencimiento",
-            value=(min_fecha, max_fecha),
-            min_value=min_fecha,
-            max_value=max_fecha,
-            format="DD/MM/YYYY",
-            key="reg_fechas",
+            "Fecha de vencimiento", value=(min_fecha, max_fecha), min_value=min_fecha, max_value=max_fecha, format="DD/MM/YYYY", key="reg_fechas"
         )
 
     if isinstance(rango_fechas, (tuple, list)) and len(rango_fechas) == 2:
@@ -787,19 +755,16 @@ if st.session_state.pagina_actual == "registro":
     with col2:
         de_almacenes = ["TODOS"] + sorted(df_fecha["De código de almacén"].dropna().unique())
         de_almacen_sel = st.selectbox("Almacén origen", options=de_almacenes, key="reg_de_alm")
-
     df_de_almacen = df_fecha if de_almacen_sel == "TODOS" else df_fecha[df_fecha["De código de almacén"] == de_almacen_sel]
 
     with col3:
         almacenes = sorted(df_de_almacen["Código de almacén"].dropna().unique())
         almacenes_sel = st.multiselect("Almacén destino", options=almacenes, default=[], key="reg_a_alm")
-
     df_almacen = df_de_almacen if not almacenes_sel else df_de_almacen[df_de_almacen["Código de almacén"].isin(almacenes_sel)]
 
     with col_neg_reg:
         opciones_negocio_reg = ["TODOS"] + sorted([x for x in df_almacen["Negocio"].dropna().unique() if str(x) != "nan"])
         negocio_sel_reg = st.selectbox("Negocio", options=opciones_negocio_reg, key="reg_negocio")
-
     df_negocio_reg = df_almacen if negocio_sel_reg == "TODOS" else df_almacen[df_almacen["Negocio"] == negocio_sel_reg]
 
     col4, col5, col6 = st.columns(3)
@@ -822,13 +787,7 @@ if st.session_state.pagina_actual == "registro":
     n_documentos = df_sel["Número de documento"].nunique()
     n_articulos = df_sel["Número de artículo"].nunique()
     cantidad_total = df_sel["Cantidad"].sum()
-    cantidad_pendiente_total = df_sel["CantidadPendiente"].sum()
-
-    badge_pend = (
-        '<span class="badge-critico">CRÍTICO</span>'
-        if cantidad_pendiente_total > 0
-        else '<span class="badge-meta">AL DÍA</span>'
-    )
+    valor_total_sel = df_sel["Valor_Total"].sum()
 
     m1, m2, m3, m4 = st.columns(4)
     with m1:
@@ -838,9 +797,9 @@ if st.session_state.pagina_actual == "registro":
     with m3:
         st.markdown(f'<div class="exec-card accent-green"><div class="exec-card-top"><div class="exec-value">{cantidad_total:,.0f}</div><span class="badge-meta">VOLUMEN</span></div><div class="exec-label">Cantidad total</div><div class="exec-sub">Unidades programadas / entregadas</div></div>', unsafe_allow_html=True)
     with m4:
-        st.markdown(f'<div class="exec-card accent-red"><div class="exec-card-top"><div class="exec-value">{cantidad_pendiente_total:,.0f}</div>{badge_pend}</div><div class="exec-label">Cantidad pendiente</div><div class="exec-sub">Saldo por atender</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="exec-card accent-blue"><div class="exec-value">S/ {valor_total_sel:,.0f}</div><div class="exec-label">Valorizado (072)</div><div class="exec-sub">Costo unitario × Cantidad</div></div>', unsafe_allow_html=True)
 
-    st.markdown('<div class="section-title">Detalle de Entregas</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Detalle de Entregas (CantidadAtendida solo referencial)</div>', unsafe_allow_html=True)
     tabla_cols = [
         "Número de documento",
         "Fecha de vencimiento",
@@ -848,7 +807,6 @@ if st.session_state.pagina_actual == "registro":
         "Descripción del artículo",
         "Cantidad",
         "CantidadAtendida",
-        "CantidadPendiente",
         "Costo_Unitario",
         "Valor_Total",
         "Negocio",
@@ -860,8 +818,7 @@ if st.session_state.pagina_actual == "registro":
         column_config={
             "Fecha de vencimiento": st.column_config.DateColumn(format="DD/MM/YYYY"),
             "Cantidad": st.column_config.NumberColumn(format="%.2f"),
-            "CantidadAtendida": st.column_config.NumberColumn(format="%.2f"),
-            "CantidadPendiente": st.column_config.NumberColumn(format="%.2f"),
+            "CantidadAtendida": st.column_config.NumberColumn("Atendida (ref.)", format="%.2f"),
             "Costo_Unitario": st.column_config.NumberColumn("Costo 072", format="S/ %.2f"),
             "Valor_Total": st.column_config.NumberColumn("Valor (S/)", format="S/ %.2f"),
         },
@@ -962,21 +919,13 @@ elif st.session_state.pagina_actual == "kpis":
         total_docs = df_kpi["Número de documento"].nunique()
         total_dias_actividad = df_kpi["Fecha de vencimiento"].nunique()
         total_sku = df_kpi["Número de artículo"].nunique()
+        total_almacenes_kpi = df_kpi["Código de almacén"].nunique()
 
         prom_prod_por_doc = df_kpi.groupby("Número de documento")["Número de artículo"].nunique().mean() if total_docs > 0 else 0
         prom_prod_por_dia = df_kpi.groupby("Fecha de vencimiento")["Número de artículo"].nunique().mean() if total_dias_actividad > 0 else 0
 
-        docs_pendientes = df_kpi.groupby("Número de documento")["CantidadPendiente"].sum()
-        pct_fill_rate = ((docs_pendientes == 0).sum() / total_docs * 100) if total_docs > 0 else 0
-
         def _pct_neg(nombre):
             return (df_kpi[df_kpi["Negocio"] == nombre]["Cantidad"].sum() / total_unidades * 100) if total_unidades > 0 else 0
-
-        badge_fill = (
-            '<span class="badge-meta">EN META</span>'
-            if pct_fill_rate >= 90
-            else ('<span class="badge-atencion">ATENCIÓN</span>' if pct_fill_rate >= 70 else '<span class="badge-critico">CRÍTICO</span>')
-        )
 
         kpi1, kpi2, kpi3, kpi4 = st.columns(4)
         with kpi1:
@@ -986,12 +935,12 @@ elif st.session_state.pagina_actual == "kpis":
         with kpi3:
             st.markdown(f'<div class="exec-card accent-amber"><div class="exec-value">{total_sku:,}</div><div class="exec-label">Variedad de SKUs</div><div class="exec-sub">Catálogo movido en el rango</div></div>', unsafe_allow_html=True)
         with kpi4:
-            st.markdown(f'<div class="exec-card accent-green"><div class="exec-value">{total_dias_actividad}</div><div class="exec-label">Días operativos</div><div class="exec-sub">Cobertura de calendario</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-green"><div class="exec-value">{total_dias_actividad}</div><div class="exec-label">Días operativos</div><div class="exec-sub">{total_almacenes_kpi} destinos activos</div></div>', unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
         kpi5, kpi6, kpi7, kpi8, kpi9 = st.columns(5)
         with kpi5:
-            st.markdown(f'<div class="exec-card accent-green"><div class="exec-card-top"><div class="exec-value">{pct_fill_rate:.1f}%</div>{badge_fill}</div><div class="exec-label">Fill Rate</div><div class="exec-sub">Docs sin saldo pendiente</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-indigo"><div class="exec-value">{total_unidades:,.0f}</div><div class="exec-label">Unidades totales</div><div class="exec-sub">Volumen acumulado</div></div>', unsafe_allow_html=True)
         with kpi6:
             st.markdown(f'<div class="exec-card accent-blue"><div class="exec-value">{_pct_neg("B2B"):.1f}%</div><div class="exec-label">Mix B2B</div><div class="exec-sub">Participación en volumen</div></div>', unsafe_allow_html=True)
         with kpi7:
@@ -1039,7 +988,7 @@ elif st.session_state.pagina_actual == "kpis":
             st.plotly_chart(res_pareto[1], use_container_width=True)
 
 # ==========================================================================
-# VISTA 3: CIERRE EJECUTIVO VALORIZADO (S/ - ALMACÉN 072)
+# VISTA 3: CIERRE EJECUTIVO (Cantidades entregadas, Costo 072 y Comparativas)
 # ==========================================================================
 elif st.session_state.pagina_actual == "cierre":
 
@@ -1076,33 +1025,53 @@ elif st.session_state.pagina_actual == "cierre":
         total_docs_c = df_c["Número de documento"].nunique()
         total_und_c = df_c["Cantidad"].sum()
         valor_total_c = df_c["Valor_Total"].sum()
-        valor_atendido_c = df_c["Valor_Atendido"].sum()
-        valor_pendiente_c = df_c["Valor_Pendiente"].sum()
+        total_skus_c = df_c["Número de artículo"].nunique()
+        total_dias_c = df_c["Fecha de vencimiento"].nunique()
+        costo_prom_und = (valor_total_c / total_und_c) if total_und_c > 0 else 0.0
+        valor_prom_doc = (valor_total_c / total_docs_c) if total_docs_c > 0 else 0.0
 
-        docs_pend_c = df_c.groupby("Número de documento")["CantidadPendiente"].sum()
-        fill_rate_c = ((docs_pend_c == 0).sum() / total_docs_c * 100) if total_docs_c > 0 else 0.0
-
+        # Comparativa por negocio
         df_neg_comp = (
-            df_c.groupby("Negocio")[["Cantidad", "Valor_Total", "Valor_Pendiente"]]
-            .sum()
+            df_c.groupby("Negocio")
+            .agg(
+                Docs=("Número de documento", "nunique"),
+                SKUs=("Número de artículo", "nunique"),
+                Cantidad=("Cantidad", "sum"),
+                Valor_Total=("Valor_Total", "sum"),
+            )
             .reset_index()
             .sort_values("Valor_Total", ascending=False)
         )
         df_neg_comp["% Unidades"] = (df_neg_comp["Cantidad"] / total_und_c * 100) if total_und_c > 0 else 0.0
         df_neg_comp["% Valor"] = (df_neg_comp["Valor_Total"] / valor_total_c * 100) if valor_total_c > 0 else 0.0
-
-        neg_lider_valor = df_neg_comp.iloc[0]["Negocio"] if not df_neg_comp.empty else "-"
-        pct_lider_valor = df_neg_comp.iloc[0]["% Valor"] if not df_neg_comp.empty else 0.0
-
-        df_pend_art = (
-            df_c[df_c["CantidadPendiente"] > 0]
-            .groupby(["Número de artículo", "Descripción del artículo", "Código de almacén", "Costo_Unitario"])[["CantidadPendiente", "Valor_Pendiente"]]
-            .sum()
-            .reset_index()
-            .sort_values("Valor_Pendiente", ascending=False)
+        df_neg_comp["Costo_Prom_Und"] = df_neg_comp.apply(
+            lambda r: (r["Valor_Total"] / r["Cantidad"]) if r["Cantidad"] > 0 else 0.0, axis=1
         )
 
-        # Comparativa mitad del periodo vs segunda mitad
+        # Top productos por valor
+        df_top_prod = (
+            df_c.groupby(["Número de artículo", "Descripción del artículo", "Negocio", "Costo_Unitario"])["Cantidad"]
+            .sum()
+            .reset_index()
+        )
+        df_top_prod["Valor_Total"] = df_top_prod["Cantidad"] * df_top_prod["Costo_Unitario"]
+        df_top_prod = df_top_prod.sort_values("Valor_Total", ascending=False)
+        df_top_prod["% Valor"] = (df_top_prod["Valor_Total"] / valor_total_c * 100) if valor_total_c > 0 else 0.0
+
+        # Top almacenes destino
+        df_top_alm = (
+            df_c.groupby("Código de almacén")
+            .agg(
+                Docs=("Número de documento", "nunique"),
+                Cantidad=("Cantidad", "sum"),
+                Valor_Total=("Valor_Total", "sum"),
+            )
+            .reset_index()
+            .sort_values("Valor_Total", ascending=False)
+        )
+        df_top_alm["% Valor"] = (df_top_alm["Valor_Total"] / valor_total_c * 100) if valor_total_c > 0 else 0.0
+
+        # Comparativa mitad vs segunda mitad del periodo
         fechas_ord = sorted(df_c["Fecha de vencimiento"].dropna().unique())
         delta_txt = "Sin comparativa interna (1 solo día)"
         if len(fechas_ord) >= 2:
@@ -1110,19 +1079,45 @@ elif st.session_state.pagina_actual == "cierre":
             f_mitad = fechas_ord[mid]
             val_prev = df_c[pd.to_datetime(df_c["Fecha de vencimiento"]) < pd.to_datetime(f_mitad)]["Valor_Total"].sum()
             val_act = df_c[pd.to_datetime(df_c["Fecha de vencimiento"]) >= pd.to_datetime(f_mitad)]["Valor_Total"].sum()
+            und_prev = df_c[pd.to_datetime(df_c["Fecha de vencimiento"]) < pd.to_datetime(f_mitad)]["Cantidad"].sum()
+            und_act = df_c[pd.to_datetime(df_c["Fecha de vencimiento"]) >= pd.to_datetime(f_mitad)]["Cantidad"].sum()
             if val_prev > 0:
-                var_pct = ((val_act - val_prev) / val_prev) * 100
-                signo = "+" if var_pct >= 0 else ""
-                delta_txt = f"Segunda mitad del rango vs primera: {signo}{var_pct:.1f}% en valor (S/ {val_act:,.0f} vs S/ {val_prev:,.0f})"
+                var_val = ((val_act - val_prev) / val_prev) * 100
+                var_und = ((und_act - und_prev) / und_prev * 100) if und_prev > 0 else 0.0
+                s_val = "+" if var_val >= 0 else ""
+                s_und = "+" if var_und >= 0 else ""
+                delta_txt = f"2.ª mitad vs 1.ª mitad: {s_val}{var_val:.1f}% en valor (S/ {val_act:,.0f} vs S/ {val_prev:,.0f}) y {s_und}{var_und:.1f}% en unidades"
 
-        top_pend_desc = df_pend_art.iloc[0]["Descripción del artículo"] if not df_pend_art.empty else "Ninguno"
-        top_pend_val = df_pend_art.iloc[0]["Valor_Pendiente"] if not df_pend_art.empty else 0.0
+        # Pareto 80% real por valor
+        df_p_calc = df_top_prod.sort_values("Valor_Total", ascending=False).copy()
+        if valor_total_c > 0:
+            df_p_calc["acum_pct"] = df_p_calc["Valor_Total"].cumsum() / valor_total_c * 100
+            skus_pareto_80 = int((df_p_calc["acum_pct"] <= 80).sum() + 1)
+            skus_pareto_80 = min(skus_pareto_80, len(df_p_calc))
+        else:
+            skus_pareto_80 = 0
+
+        neg_lider = df_neg_comp.iloc[0]["Negocio"] if not df_neg_comp.empty else "-"
+        pct_lider_val = df_neg_comp.iloc[0]["% Valor"] if not df_neg_comp.empty else 0.0
+        alm_lider = df_top_alm.iloc[0]["Código de almacén"] if not df_top_alm.empty else "-"
+        pct_alm_val = df_top_alm.iloc[0]["% Valor"] if not df_top_alm.empty else 0.0
+
+        # Día pico
+        df_diario = (
+            df_c.groupby("Fecha de vencimiento")
+            .agg(Cantidad=("Cantidad", "sum"), Valor_Total=("Valor_Total", "sum"))
+            .reset_index()
+        )
+        df_diario["Fecha_dt"] = pd.to_datetime(df_diario["Fecha de vencimiento"])
+        df_diario["Dia_Semana"] = df_diario["Fecha_dt"].dt.day_name()
+        dia_pico_row = df_diario.sort_values("Valor_Total", ascending=False).iloc[0]
+        dia_pico_txt = f"{pd.to_datetime(dia_pico_row['Fecha de vencimiento']).strftime('%d/%m/%Y')} (S/ {dia_pico_row['Valor_Total']:,.0f})"
 
         lineas_narrativa = [
-            f"<b>Liderazgo financiero:</b> {neg_lider_valor} concentra el {pct_lider_valor:.1f}% del valor movido en el periodo (S/ {valor_total_c:,.2f} totales).",
-            f"<b>Dinámica del periodo:</b> {delta_txt}.",
-            f"<b>Exposición pendiente:</b> Quedan S/ {valor_pendiente_c:,.2f} por atender (Fill Rate del {fill_rate_c:.1f}%). Mayor foco: {top_pend_desc} (S/ {top_pend_val:,.2f}).",
-            f"<b>Calidad de costo 072:</b> {skus_sin_costo} SKUs del catálogo figuran con costo 0 en la pestaña Costos; conviene validar esos códigos para evitar subvaloración.",
+            f"<b>Liderazgo por negocio:</b> {neg_lider} concentra el {pct_lider_val:.1f}% del valor total (S/ {valor_total_c:,.2f}), con costo promedio de S/ {costo_prom_und:,.2f} por unidad.",
+            f"<b>Concentración (Pareto 80/20):</b> {skus_pareto_80} SKUs explican el 80% del valor financiero movido en el periodo.",
+            f"<b>Ritmo y comparativa:</b> {delta_txt}. Día pico de valorización: {dia_pico_txt}.",
+            f"<b>Destino principal:</b> Almacén {alm_lider} concentra el {pct_alm_val:.1f}% del valor despachado. Cobertura de costos: {skus_sin_costo} SKUs sin costo 072.",
         ]
 
         st.markdown(
@@ -1132,19 +1127,21 @@ elif st.session_state.pagina_actual == "cierre":
             unsafe_allow_html=True,
         )
 
-        k1, k2, k3, k4, k5 = st.columns(5)
+        k1, k2, k3, k4, k5, k6 = st.columns(6)
         with k1:
-            st.markdown(f'<div class="exec-card accent-indigo"><div class="exec-value">S/ {valor_total_c:,.0f}</div><div class="exec-label">Valor total movido</div><div class="exec-sub">{total_und_c:,.0f} unidades</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-indigo"><div class="exec-value">S/ {valor_total_c:,.0f}</div><div class="exec-label">Valor total (072)</div><div class="exec-sub">Costo × Cantidad</div></div>', unsafe_allow_html=True)
         with k2:
-            st.markdown(f'<div class="exec-card accent-green"><div class="exec-value">S/ {valor_atendido_c:,.0f}</div><div class="exec-label">Valor atendido</div><div class="exec-sub">Despachado a costo 072</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-green"><div class="exec-value">{total_und_c:,.0f}</div><div class="exec-label">Unidades entregadas</div><div class="exec-sub">{total_dias_c} días activos</div></div>', unsafe_allow_html=True)
         with k3:
-            st.markdown(f'<div class="exec-card accent-red"><div class="exec-card-top"><div class="exec-value">S/ {valor_pendiente_c:,.0f}</div><span class="badge-critico">EN RIESGO</span></div><div class="exec-label">Capital pendiente</div><div class="exec-sub">Saldo valorizado por atender</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-blue"><div class="exec-value">S/ {costo_prom_und:,.2f}</div><div class="exec-label">Costo prom. / und</div><div class="exec-sub">Ponderado del mix</div></div>', unsafe_allow_html=True)
         with k4:
-            st.markdown(f'<div class="exec-card accent-blue"><div class="exec-value">{fill_rate_c:.1f}%</div><div class="exec-label">Fill Rate</div><div class="exec-sub">{total_docs_c:,} documentos</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-violet"><div class="exec-value">S/ {valor_prom_doc:,.0f}</div><div class="exec-label">Valor prom. / doc</div><div class="exec-sub">{total_docs_c:,} documentos</div></div>', unsafe_allow_html=True)
         with k5:
-            st.markdown(f'<div class="exec-card accent-amber"><div class="exec-value">{skus_sin_costo}</div><div class="exec-label">SKUs sin costo 072</div><div class="exec-sub">Revisar en pestaña Costos</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="exec-card accent-cyan"><div class="exec-value">{total_skus_c:,}</div><div class="exec-label">SKUs movidos</div><div class="exec-sub">Pareto 80%: {skus_pareto_80}</div></div>', unsafe_allow_html=True)
+        with k6:
+            st.markdown(f'<div class="exec-card accent-amber"><div class="exec-value">{skus_sin_costo}</div><div class="exec-label">SKUs sin costo 072</div><div class="exec-sub">Revisar en Costos</div></div>', unsafe_allow_html=True)
 
-        st.markdown('<div class="section-title">Comparativa Volumen vs. Valor (S/) por Negocio</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-title">Comparativa por Negocio: Volumen (%) vs. Valor (S/ %)</div>', unsafe_allow_html=True)
         c_g1, c_g2 = st.columns(2)
         with c_g1:
             fig_comp = px.bar(
@@ -1159,23 +1156,56 @@ elif st.session_state.pagina_actual == "cierre":
             st.plotly_chart(fig_comp, use_container_width=True)
 
         with c_g2:
-            fig_val_pie = px.pie(df_neg_comp, values="Valor_Total", names="Negocio", hole=0.45, title="Participación en Valor (S/)")
-            fig_val_pie.update_traces(textinfo="percent+label", textposition="inside")
-            fig_val_pie.update_layout(paper_bgcolor="#FFFFFF", showlegend=False, height=320, margin=dict(t=40, b=10, l=10, r=10))
-            st.plotly_chart(fig_val_pie, use_container_width=True)
+            fig_costo_neg = px.bar(
+                df_neg_comp.sort_values("Costo_Prom_Und", ascending=False),
+                x="Negocio",
+                y="Costo_Prom_Und",
+                title="Costo Promedio por Unidad (S/) por Negocio",
+                color_discrete_sequence=["#7C3AED"],
+            )
+            fig_costo_neg.update_layout(plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", height=320, margin=dict(t=40, b=30, l=10, r=10))
+            st.plotly_chart(fig_costo_neg, use_container_width=True)
 
         st.dataframe(
             df_neg_comp,
             use_container_width=True,
             hide_index=True,
             column_config={
+                "Docs": st.column_config.NumberColumn("Docs", format="%d"),
+                "SKUs": st.column_config.NumberColumn("SKUs", format="%d"),
                 "Cantidad": st.column_config.NumberColumn("Unidades", format="%.0f"),
                 "% Unidades": st.column_config.NumberColumn("% Unidades", format="%.1f %%"),
                 "Valor_Total": st.column_config.NumberColumn("Valor Total (S/)", format="S/ %.2f"),
                 "% Valor": st.column_config.NumberColumn("% Valor", format="%.1f %%"),
-                "Valor_Pendiente": st.column_config.NumberColumn("Pendiente (S/)", format="S/ %.2f"),
+                "Costo_Prom_Und": st.column_config.NumberColumn("Costo Prom. / Und", format="S/ %.2f"),
             },
         )
+
+        st.markdown('<div class="section-title">Evolución Diaria en Valor (S/) y Destinos</div>', unsafe_allow_html=True)
+        e1, e2 = st.columns([1.6, 1])
+        with e1:
+            fig_evol_s = px.area(
+                df_diario.sort_values("Fecha_dt"),
+                x="Fecha_dt",
+                y="Valor_Total",
+                title="Evolución Diaria Valorizada (S/)",
+                labels={"Fecha_dt": "Fecha", "Valor_Total": "Valor (S/)"},
+                color_discrete_sequence=["#251B8C"],
+            )
+            fig_evol_s.update_layout(plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", height=320, margin=dict(t=40, b=20, l=10, r=10))
+            st.plotly_chart(fig_evol_s, use_container_width=True)
+
+        with e2:
+            fig_alm = px.bar(
+                df_top_alm.head(10).sort_values("Valor_Total", ascending=True),
+                x="Valor_Total",
+                y="Código de almacén",
+                orientation="h",
+                title="Top 10 Almacenes Destino por Valor (S/)",
+                color_discrete_sequence=["#059669"],
+            )
+            fig_alm.update_layout(plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", height=320, margin=dict(t=40, b=20, l=10, r=10))
+            st.plotly_chart(fig_alm, use_container_width=True)
 
         st.markdown('<div class="section-title">Pareto ABC por Valor Financiero (S/)</div>', unsafe_allow_html=True)
         res_pareto_s = crear_grafico_pareto(df_c, metrica="Valor_Total", titulo_prefijo="Financiero — ")
@@ -1185,30 +1215,32 @@ elif st.session_state.pagina_actual == "cierre":
         else:
             st.info("Sin valores en S/ para graficar Pareto financiero.")
 
-        st.markdown('<div class="section-title">Top Pendientes Críticos por Valor (S/)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-title">Ranking de Productos por Valor (S/)</div>', unsafe_allow_html=True)
         st.dataframe(
-            df_pend_art.head(20),
+            df_top_prod.head(25),
             use_container_width=True,
             hide_index=True,
             column_config={
                 "Costo_Unitario": st.column_config.NumberColumn("Costo 072", format="S/ %.2f"),
-                "CantidadPendiente": st.column_config.NumberColumn("Cant. Pendiente", format="%.2f"),
-                "Valor_Pendiente": st.column_config.NumberColumn("Valor Pendiente (S/)", format="S/ %.2f"),
+                "Cantidad": st.column_config.NumberColumn("Unidades", format="%.2f"),
+                "Valor_Total": st.column_config.NumberColumn("Valor Total (S/)", format="S/ %.2f"),
+                "% Valor": st.column_config.NumberColumn("% Valor", format="%.2f %%"),
             },
         )
 
         pdf_exec = generar_pdf_cierre_ejecutivo(
             resumen_kpis={
                 "docs": total_docs_c,
+                "skus": total_skus_c,
+                "dias": total_dias_c,
                 "unidades": total_und_c,
                 "valor_total": valor_total_c,
-                "valor_atendido": valor_atendido_c,
-                "valor_pendiente": valor_pendiente_c,
-                "fill_rate": fill_rate_c,
+                "costo_prom_und": costo_prom_und,
             },
             lineas_narrativa=[x.replace("<b>", "").replace("</b>", "") for x in lineas_narrativa],
             df_negocio=df_neg_comp,
-            df_pendientes_top=df_pend_art,
+            df_top_productos=df_top_prod,
+            df_top_almacenes=df_top_alm,
             rango_txt=rango_txt,
         )
 
